@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: habitica-api
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: cp config.json.example config.json && npm ci --include=dev
+    startCommand: node website/transpiled-babel/index.js
+    healthCheckPath: /api/v4/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: ENABLE_CONSOLE_LOGS_IN_PROD
+        value: "true"
+      - key: DISABLE_BASE_URL_ENFORCEMENT
+        value: "true"
+      - key: DISABLE_SSL_ENFORCEMENT
+        value: "true"
+      - key: BASE_URL
+        sync: false
+      - key: NODE_DB_URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+
+  - type: workflow
+    name: habitica-deployment-checks
+    runtime: node
+    region: singapore
+    rootDir: deploy/render-workflows
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: BACKEND_ORIGIN
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false

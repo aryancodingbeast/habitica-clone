@@ -1,0 +1,8 @@
+{
+  "name": "habitica-deployment-checks",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node index.mjs" },
+  "dependencies": { "@renderinc/sdk": "^1.7.0" }
+}

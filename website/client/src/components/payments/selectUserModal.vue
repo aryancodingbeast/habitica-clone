@@ -1,0 +1,229 @@
+<template>
+  <b-modal
+    id="select-user-modal"
+    :hide-header="true"
+    :hide-footer="true"
+    @hide="onHide()"
+  >
+    <h2
+      class="d-flex flex-column mx-auto align-items-center"
+    >
+      {{ $t('sendAGift') }}
+    </h2>
+    <div
+      class="d-flex flex-column align-items-center"
+    >
+      <div
+        v-once
+        class="svg-big-gift"
+        v-html="icons.bigGift"
+      ></div>
+    </div>
+    <div class="d-flex flex-column align-items-center">
+      <div
+        class="modal-close"
+        @click="close()"
+      >
+        <div
+          class="svg-icon"
+          v-html="icons.close"
+        ></div>
+      </div>
+      <div class="mx-auto mt-3">
+        <h3> {{ $t('sendGiftToWhom') }} </h3>
+      </div>
+      <div
+        class="form"
+        name="selectUser"
+        novalidate="novalidate"
+      >
+        <validated-text-input
+          id="selectUser"
+          v-model="userSearchTerm"
+          :is-valid="foundUser._id"
+          :placeholder="$t('usernameOrUserId')"
+          :invalid-issues="userInputInvalidIssues"
+        />
+
+        <div class="d-flex flex-column justify-content-center align-items-middle mt-3">
+          <button
+            class="btn btn-primary mx-auto mt-2"
+            type="submit"
+            :disabled="searchCannotSubmit"
+            @click="selectUser()"
+          >
+            {{ $t('next') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </b-modal>
+</template>
+
+<style lang="scss">
+@import '@/assets/scss/mixins.scss';
+
+#select-user-modal {
+  .modal-content {
+    width: 448px;
+  }
+
+  .input-group {
+    margin-top: 0rem;
+  }
+
+  .modal-dialog {
+    width: 448px;
+  }
+
+  body.modal-open .modal {
+    display: flex !important;
+    height: 100%;
+  }
+
+  body.modal-open .modal .modal-dialog {
+    margin: auto;
+  }
+}
+</style>
+
+<style lang="scss" scoped>
+@import '@/assets/scss/colors.scss';
+
+a:not([href]) {
+
+  font-size: 0.875rem;
+  line-height: 1.71;
+}
+
+#selectUser {
+  width: 22rem;
+  border: 0px;
+  color: $gray-50;
+}
+
+.input-group {
+  border-radius: 2px;
+  border: solid 1px $gray-400;
+  margin-top: 0.5rem;
+}
+
+.input-group:focus-within {
+  border-color: $purple-500;
+}
+
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  color: $purple-300;
+  padding-top: 1rem;
+}
+
+.svg-big-gift {
+  width: 176px;
+  height: 64px;
+}
+
+.modal-close {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  padding: 4px;
+  right: 16px;
+  top: 16px;
+  cursor: pointer;
+
+  .svg-icon {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+</style>
+
+<script>
+// import { nextTick } from 'vue'; // may not need this? I don't know!
+import debounce from 'lodash/debounce';
+import isUUID from 'validator/es/lib/isUUID';
+import closeIcon from '@/assets/svg/close.svg?raw';
+import bigGiftIcon from '@/assets/svg/big-gift.svg?raw';
+import ValidatedTextInput from '@/components/ui/validatedTextInput.vue';
+
+export default {
+  components: { ValidatedTextInput },
+  data () {
+    return {
+      userNotFound: false,
+      userSearchTerm: '',
+      foundUser: {},
+      icons: Object.freeze({
+        close: closeIcon,
+        bigGift: bigGiftIcon,
+      }),
+    };
+  },
+  computed: {
+    searchCannotSubmit () {
+      if (this.userSearchTerm.length < 1) return true;
+      return typeof this.foundUser._id === 'undefined';
+    },
+    userInputInvalidIssues () {
+      return this.userSearchTerm.length > 0 && this.userNotFound
+        ? [this.$t('userWithUsernameOrUserIdNotFound')]
+        : [''];
+    },
+  },
+  watch: {
+    userSearchTerm: {
+      handler () {
+        this.searchUser(this.userSearchTerm);
+      },
+    },
+  },
+  methods: {
+    close () {
+      this.$root.$emit('bv::hide::modal', 'select-user-modal');
+    },
+    searchUser: debounce(async function userSearch (searchTerm) {
+      this.foundUser = {};
+      if (searchTerm.length < 1) {
+        this.userNotFound = false;
+        return;
+      }
+      let result;
+      if (isUUID(searchTerm)) {
+        try {
+          result = await this.$store.dispatch('members:fetchMember', {
+            memberId: searchTerm,
+          });
+        } catch {
+          result = null;
+        }
+      } else {
+        try {
+          result = await this.$store.dispatch('members:fetchMemberByUsername', {
+            username: searchTerm,
+          });
+        } catch {
+          result = null;
+        }
+      }
+      if (!result) {
+        this.userNotFound = true;
+        return;
+      }
+      this.userNotFound = false;
+      this.foundUser = result;
+    }, 500),
+    selectUser () {
+      this.$root.$emit('habitica::send-gift', this.foundUser);
+      this.close();
+    },
+    onHide () {
+      this.userNotFound = false;
+      this.userSearchTerm = '';
+      this.foundUser = {};
+    },
+  },
+};
+</script>
