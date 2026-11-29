@@ -34,7 +34,7 @@ When the speech provider is unavailable, supported browsers can read prompts and
 Publish the source to a Git repository you control. This deployment creates a fresh cloud environment and leaves local task data on your machine.
 
 1. In Render, connect the repo as a Blueprint using `render.yaml`. Set `NODE_DB_URI` to a persistent MongoDB replica set connection string, such as a MongoDB Atlas cluster. Use a database user scoped to the app’s database and allow Render’s outbound addresses in Atlas. Set `BASE_URL` to the intended public frontend origin and the voice provider keys through the Render dashboard.
-2. In Vercel, import the same repo with the repository root as the project directory. Set `RENDER_BACKEND_URL` to the HTTPS origin of the Render web service and deploy. The Vite build uses same-origin API requests, with Vercel forwarding those calls to Render.
+2. In Vercel, import the same repo with the repository root as the project directory. The Vite build uses same-origin API requests, with Vercel forwarding those calls to the Render API specified in `vercel.json`. Update those rewrite destinations when deploying to a different Render service.
 3. Set `BACKEND_ORIGIN` and `FRONTEND_ORIGIN` on the Render workflow to the deployed HTTPS origins. In the workflow dashboard, run `smoke-test` with no arguments. It checks backend readiness, the frontend login page, the API proxy, and that task suggestions require authentication. Render meters workflow runs.
 
 On the task board, **Focus and quests → Suggest next tasks** uses your personal open tasks, unfinished checklist steps, and completed tasks. Review suggestions and add the ones you want as To Dos.
