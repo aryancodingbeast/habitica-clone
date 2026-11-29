@@ -1,0 +1,27 @@
+name: Publish Habitica source snapshot
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Copy verified source into the deploy branch
+        shell: bash
+        run: |
+          gzip -dc deploy/import/source.patch.gz > "$RUNNER_TEMP/habitica.patch"
+          echo "b2e632b723ec2e6c648f4dd2b7d468427bc3340760f763a9b21ec15417d6ca73  $RUNNER_TEMP/habitica.patch" | sha256sum -c -
+          git fetch --depth=1 https://github.com/HabitRPG/habitica.git 02edf1ae7c298f07d681d2e5817e0fb14852f170
+          test "$(git rev-parse FETCH_HEAD)" = 02edf1ae7c298f07d681d2e5817e0fb14852f170
+          git checkout --detach FETCH_HEAD
+          git apply --index --binary "$RUNNER_TEMP/habitica.patch"
+          git rm -r --ignore-unmatch .github/workflows
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree="$(git write-tree)"
+          commit="$(git commit-tree "$tree" -m "Publish Habitica deployment source")"
+          git push origin "$commit:refs/heads/deploy"
